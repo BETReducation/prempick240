@@ -151,9 +151,18 @@ function renderPraise(praise, board, gws) {
         : 'Not decided yet'}</span>
     </div>`).join('');
 
-  el('praiseWeekly').innerHTML = praise.weekly.length ? `
+  const offWeeks = (praise.offWeeks || []).map(w => ({ ...w, off: true }));
+  const weeklyRows = praise.weekly.concat(offWeeks).sort((a, b) => a.number - b.number);
+  el('praiseWeekly').innerHTML = weeklyRows.length ? `
     <div class="praise-list">
-      ${praise.weekly.slice().reverse().map(w => `
+      ${weeklyRows.slice().reverse().map(w => w.off ? `
+        <div class="praise-row off">
+          <span class="praise-gw">${esc(w.label)}</span>
+          <span class="praise-winners"><span class="muted">${w.perfect.length
+            ? esc(w.perfect.map(x => x.displayName || x.name).join(', ')) + ' called all six'
+            : 'Nobody called all six'} — no jackpot this week (${esc(w.reason)}), nothing carried over</span></span>
+          <span class="praise-amount">No jackpot</span>
+        </div>` : `
         <div class="praise-row ${w.rolledOver ? 'rolled' : 'won'}">
           <span class="praise-gw">${esc(w.label)}</span>
           <span class="praise-winners">

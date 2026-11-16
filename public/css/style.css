@@ -1962,6 +1962,7 @@ footer span {
 }
 .praise-row.won    { border-left: 3px solid var(--accent); }
 .praise-row.rolled { border-left: 3px solid var(--gold); }
+.praise-row.off    { border-left: 3px solid var(--border, #cbd5e1); }
 .praise-gw { font-weight: 600; }
 .praise-winners { display: flex; flex-wrap: wrap; gap: 6px; }
 .praise-amount {

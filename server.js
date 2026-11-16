@@ -1292,11 +1292,23 @@ function calcPraise() {
   // previous winnerless weeks plus one week's allocation. If the active week
   // isn't a jackpot week (international, cup) nothing can be won right now,
   // but this is still the figure players are playing towards.
+  const offReason = (gw) => {
+    const c = new Set((gw?.matches || []).map(m => m.comp));
+    return c.has('INTL') ? 'international week' : c.has('CUP') ? 'cup week' : 'not a jackpot week';
+  };
   const activeGw          = currentGameweek(gws);
   const jackpotThisWeek   = gwInJackpot(activeGw);
-  const comps             = new Set((activeGw?.matches || []).map(m => m.comp));
-  const offWeekReason     = jackpotThisWeek ? null
-    : comps.has('INTL') ? 'international week' : comps.has('CUP') ? 'cup week' : 'not a jackpot week';
+  const offWeekReason     = jackpotThisWeek ? null : offReason(activeGw);
+
+  // Finished weeks that sit outside the jackpot: listed on the Stats page so
+  // it's clear they were played, nobody's praise was at stake, and nothing rolled.
+  const offWeeks = (gws.gameweeks || [])
+    .filter(gw => !gwInJackpot(gw) && gameweekComplete(gw, results))
+    .map(gw => ({
+      gameweekId: gw.id, number: gw.number, label: gw.label, reason: offReason(gw),
+      perfect: board.filter(p => p.perGameweek[gw.id]?.perfect)
+        .map(p => ({ id: p.id, name: p.name, displayName: p.displayName }))
+    }));
   const currentPot = running + weeklyBase;
   const remaining  = Math.max(0, totalPot - claimed);
 
@@ -1333,7 +1345,7 @@ function calcPraise() {
   return {
     seasonWeeks, playerCount, weeklyBase,
     totalPot, claimed, remaining,
-    currentPot, jackpotThisWeek, offWeekReason,
+    currentPot, jackpotThisWeek, offWeekReason, offWeeks,
     eligibility,
     weekly,
     seasonEnd
