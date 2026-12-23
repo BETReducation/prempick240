@@ -8,7 +8,8 @@ const { initExcelSync, scheduleExcelSync } = require('./excel');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin2026';
+// No shared default: unset means the password header matches nothing.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(32).toString('hex');
 
 // ── Paths ──────────────────────────────────────────────────────────────────────
 
@@ -1903,7 +1904,6 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`⚽  PremPick240 running at http://localhost:${PORT}`);
-  console.log(`🔑  Admin password: ${ADMIN_PASSWORD}`);
   if (!emailEnabled) console.log('⚠️   Email not configured — set RESEND_API_KEY (recommended) or GMAIL_USER + GMAIL_APP_PASSWORD to enable password reset.');
   loadSessions();
   seedGameweeks();

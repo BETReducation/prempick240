@@ -57,14 +57,14 @@ under `praise` and can be changed without touching code.
 
 ## Admin
 
-Admin routes take an `x-admin-password` header (default `admin2026`, override
-with the `ADMIN_PASSWORD` env var).
+Admin routes take an `x-admin-password` header (set by
+the `ADMIN_PASSWORD` env var).
 
 Publish a gameweek:
 
 ```bash
 curl -X POST localhost:3000/api/admin/gameweeks \
-  -H 'Content-Type: application/json' -H 'x-admin-password: admin2026' \
+  -H 'Content-Type: application/json' -H "x-admin-password: $ADMIN_PASSWORD" \
   -d '{
     "id": "gw3", "number": 3, "label": "Gameweek 3",
     "lockTime": "2026-08-29T14:00:00Z",
@@ -78,6 +78,6 @@ Enter a result:
 
 ```bash
 curl -X POST localhost:3000/api/results \
-  -H 'Content-Type: application/json' -H 'x-admin-password: admin2026' \
+  -H 'Content-Type: application/json' -H "x-admin-password: $ADMIN_PASSWORD" \
   -d '{ "matchId": "gw3-m1", "homeGoals": 2, "awayGoals": 1 }'
 ```

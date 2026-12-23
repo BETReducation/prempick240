@@ -14,7 +14,7 @@ design system, different domain model.
 - **Frontend:** Vanilla HTML/CSS/JS in `public/` — no build step, no framework
 - **Data:** JSON flat files in `data/` (no database)
 - **Run:** `node server.js` → http://localhost:3000
-- **Admin password:** `admin2026` (override with `ADMIN_PASSWORD`)
+- **Admin password:** set with `ADMIN_PASSWORD` (no default; never write it in the repo)
 
 ## Pages
 
