@@ -724,12 +724,6 @@ function gwOptions(selected) {
 }
 
 function renderCupPanel() {
-  const eligibleCount = USERS.filter(u => u.eligible !== false).length;
-  const shape = round1Shape(eligibleCount);
-  el('randomiseCupHint').textContent = eligibleCount < 2
-    ? `${eligibleCount} player${eligibleCount === 1 ? '' : 's'} eligible right now`
-    : `${eligibleCount} eligible → ${shape.name}: ${shape.tieCount} tie${shape.tieCount === 1 ? '' : 's'}, ${shape.byeCount} bye${shape.byeCount === 1 ? '' : 's'}`;
-
   el('cupRounds').innerHTML = CUP.rounds.map((round, ri) => `
     <div class="admin-grid" style="margin-bottom:8px;">
       <div class="form-group">
@@ -842,61 +836,6 @@ function round1Shape(n) {
   const tieCount = excess === 0 ? Math.floor(n / 2) : excess;
   const byeCount = n - tieCount * 2;
   return { tieCount, byeCount, name: byeCount > tieCount ? 'PP Cup Qualifier' : 'Round 1' };
-}
-
-// Shuffles every eligible player (see cupEligibilityCutoff() in server.js —
-// registered before the first CUP/INTL kick-off) into Round 1 pairings and
-// stages them into CUP.rounds. Doesn't save on its own — admin reviews the
-// draw in the panel below and hits "Save Cup" same as any other edit, so a
-// bad shuffle costs a re-roll, not a live overwrite.
-function randomiseCupRound1() {
-  const eligible = USERS.filter(u => u.eligible !== false);
-  if (eligible.length < 2) {
-    alert(`Only ${eligible.length} eligible player(s) — need at least 2 to draw a round.`);
-    return;
-  }
-
-  const shuffled = [...eligible];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-
-  const { tieCount, byeCount, name: roundName } = round1Shape(shuffled.length);
-  const playing = shuffled.slice(0, tieCount * 2);
-  const byePlayers = shuffled.slice(tieCount * 2);
-
-  if (!confirm(`Randomise ${roundName} with ${shuffled.length} eligible players — ${tieCount} tie${tieCount === 1 ? '' : 's'}, ${byeCount} bye${byeCount === 1 ? '' : 's'}? This replaces the current first round (you still need to hit "Save Cup" after).`))
-    return;
-
-  const ties = [];
-  for (let i = 0; i < playing.length; i += 2) {
-    ties.push({
-      id: 'tie_' + Date.now().toString(36) + '_' + (i / 2),
-      playerA: playing[i].id,
-      playerB: playing[i + 1].id,
-      replayGameweekIds: []
-    });
-  }
-  byePlayers.forEach((p, i) => {
-    ties.push({
-      id: 'tie_' + Date.now().toString(36) + '_bye' + i,
-      playerA: p.id,
-      playerB: null,
-      replayGameweekIds: []
-    });
-  });
-
-  let round1 = CUP.rounds[0];
-  if (!round1) {
-    round1 = { id: 'round_' + Date.now().toString(36), name: roundName, gameweekId: null, ties: [] };
-    CUP.rounds.unshift(round1);
-  }
-  round1.name = roundName;
-  round1.ties = ties;
-  renderCupPanel();
-  el('cupStatus').textContent = `Drawn — ${roundName}. Review below, then Save Cup.`;
-  el('cupStatus').className = 'save-status ok';
 }
 
 // ── Finances ──────────────────────────────────────────────────────────────────
@@ -1037,7 +976,6 @@ async function boot() {
     renderCupPanel();
   });
   el('saveCupBtn').addEventListener('click', saveCup);
-  el('randomiseCupBtn').addEventListener('click', randomiseCupRound1);
 
   el('resultGw').addEventListener('change', async () => { renderResultPanel(); await renderPraisePreview(); });
   el('saveResultsBtn').addEventListener('click', saveResults);

@@ -175,9 +175,10 @@ tracking the player count.
   its own — its "score" is simply both players' `resultPoints` in the round's
   gameweek (see `calcCup()` in `server.js`). A draw is flagged `needsReplay`;
   add a replay gameweek to the tie and it resolves automatically.
-  "🎲 Randomise Round 1" shuffles every *eligible* player into Round 1
-  pairings and stages them in the panel below — nothing is saved until you
-  hit "Save Cup", so a bad draw just costs a re-roll. Before a real Round 1
+  "🎡 Draw with the wheel" (`js/wheel.js`) puts every *eligible* player on a
+  spinning wheel (untick anyone sitting out; `WHEEL_SKIP` lists accounts that
+  start unticked) and each spin fills the next Round 1 place. The finished draw
+  is staged in the panel — nothing is saved until you hit "Save Cup". Before a real Round 1
   exists, the public Cup page shows a placeholder bracket ("Player 1" v
   "Player 2", …) sized to the current eligible headcount, so the shape of
   the draw is visible before anyone's actually seeded into it.
@@ -258,7 +259,7 @@ a `CUP` one.)
 This is computed live from each user's `registeredAt`, not stored — same
 "derive it, don't freeze it" approach as `totalPot`/`weeklyBase`. `GET
 /api/users` carries the result as `eligible` on each player, which is what
-`randomiseCupRound1()` in `admin.js` filters on. The manual Cup tie player
+the draw wheel in `wheel.js` filters on. The manual Cup tie player
 pickers are deliberately **not** filtered by this — they still list
 everyone, so admin can always override by hand without a previously-set
 tie's player silently vanishing from a `<select>` if the computed cutoff

@@ -1693,7 +1693,7 @@ function calcCup() {
   // …) sized to however many eligible players there are right now, before
   // admin has drawn — let alone entered — a real Round 1. Shape (tie/bye
   // counts, and whether it's a normal Round 1 or a PP Cup Qualifier) comes
-  // from round1Shape() so the preview always matches what Randomise would
+  // from round1Shape() so the preview always matches what the draw wheel would
   // actually produce.
   const cutoff = cupEligibilityCutoff();
   const eligibleCount = (readJSON(PREDICTIONS_FILE, { users: [] }).users || [])

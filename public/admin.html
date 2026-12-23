@@ -172,11 +172,22 @@
     <p class="section-desc">Ties need no fixture of their own — a tie's "score" is simply
       each player's results-correct count in the gameweek you assign to its round. A drawn
       tie shows "needs a replay"; add a replay gameweek and it resolves automatically.</p>
+    <button type="button" class="btn btn-primary btn-sm" id="wheelOpenBtn">🎡 Draw with the wheel</button>
+    <div id="wheelBox" style="display:none;">
+      <div id="wheelPlayers" class="wheel-players"></div>
+      <div class="wheel-layout">
+        <div class="wheel-side">
+          <div class="wheel-frame"><canvas id="wheelCanvas" aria-label="Draw wheel"></canvas></div>
+          <p id="wheelResult" class="wheel-result" aria-live="polite"></p>
+          <button type="button" class="btn btn-primary" id="wheelSpinBtn">Spin</button>
+          <button type="button" class="btn btn-outline btn-sm" id="wheelResetBtn">Start again</button>
+        </div>
+        <ol id="wheelTies" class="wheel-ties"></ol>
+      </div>
+    </div>
     <div id="cupRounds"></div>
     <div class="admin-bar">
       <button class="btn btn-outline btn-sm" id="addCupRoundBtn">+ Add round</button>
-      <button class="btn btn-outline btn-sm" id="randomiseCupBtn">🎲 Randomise Round 1</button>
-      <span class="admin-hint" id="randomiseCupHint"></span>
     </div>
     <div class="save-bar">
       <span class="save-status" id="cupStatus"></span>
@@ -212,5 +223,6 @@
 <script src="js/auth.js"></script>
 <script src="js/api.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/wheel.js"></script>
 </body>
 </html>
