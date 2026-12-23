@@ -21,6 +21,7 @@ function openWheel() {
   const box = el('wheelBox');
   if (box.style.display !== 'none') { if (!wheelBusy) box.style.display = 'none'; return; }
   box.style.display = '';
+  if (wheelDrawn()) return;   // don't throw away a draw by closing the wheel
   el('wheelPlayers').innerHTML = USERS.filter(u => u.eligible !== false).map(u =>
     `<label><input type="checkbox" value="${u.id}" ${WHEEL_SKIP.includes(u.name) ? '' : 'checked'}> ${esc(u.name)}</label>`).join('');
   resetWheel();
@@ -29,6 +30,7 @@ function openWheel() {
 function resetWheel() {
   if (wheelBusy) return;
   wheelPool = wheelTicked();
+  el('wheelFillBtn').style.display = 'none';
   const { tieCount, byeCount } = round1Shape(wheelPool.length);
   wheelTies = [
     ...Array.from({ length: tieCount }, () => [null, null]),
@@ -116,13 +118,17 @@ function spinWheel() {
       drawWheel();
       wheelBusy = false;
       el('wheelSpinBtn').disabled = !wheelPool.length;
-      if (!wheelPool.length) stageDraw();
+      if (!wheelPool.length) {
+        el('wheelFillBtn').style.display = '';
+        el('wheelResult').textContent = 'Draw complete.';
+      }
     }, 1500);
   }, 4600);
 }
 
-// The finished draw replaces Round 1 in the panel, ready for "Save Cup".
+// "Fill in Round 1": the finished draw replaces its ties, ready for "Save Cup".
 function stageDraw() {
+  if (wheelBusy || wheelPool.length || !wheelDrawn()) return;
   const { name } = round1Shape(wheelDrawn());
   const stamp = Date.now().toString(36);
   let round1 = CUP.rounds[0];
@@ -130,17 +136,18 @@ function stageDraw() {
     round1 = { id: 'round_' + stamp, name, gameweekId: null, ties: [] };
     CUP.rounds.unshift(round1);
   }
-  round1.name = name;
+  round1.name = round1.name || name;   // keep a name typed by hand
   round1.ties = wheelTies.map((t, n) => ({
     id: `tie_${stamp}_${n}`, playerA: t[0].id, playerB: t[1]?.id || null, replayGameweekIds: []
   }));
   renderCupPanel();
-  el('wheelResult').textContent = 'Draw complete — press Save Cup.';
-  el('cupStatus').textContent = `Drawn — ${name}. Pick its gameweek, then Save Cup.`;
+  el('wheelResult').textContent = 'Round 1 filled in — press Save Cup.';
+  el('cupStatus').textContent = `Filled in — check ${round1.name}${round1.gameweekId ? '' : ', pick its gameweek'}, then Save Cup.`;
   el('cupStatus').className = 'save-status ok';
 }
 
 el('wheelOpenBtn')?.addEventListener('click', openWheel);
 el('wheelSpinBtn')?.addEventListener('click', spinWheel);
+el('wheelFillBtn')?.addEventListener('click', stageDraw);
 el('wheelResetBtn')?.addEventListener('click', resetWheel);
 el('wheelPlayers')?.addEventListener('change', resetWheel);

@@ -177,8 +177,8 @@ tracking the player count.
   add a replay gameweek to the tie and it resolves automatically.
   "🎡 Draw with the wheel" (`js/wheel.js`) puts every *eligible* player on a
   spinning wheel (untick anyone sitting out; `WHEEL_SKIP` lists accounts that
-  start unticked) and each spin fills the next Round 1 place. The finished draw
-  is staged in the panel — nothing is saved until you hit "Save Cup". Before a real Round 1
+  start unticked) and each spin fills the next Round 1 place. "Fill in Round 1" then stages
+  the finished draw in the panel — nothing is saved until you hit "Save Cup". Before a real Round 1
   exists, the public Cup page shows a placeholder bracket ("Player 1" v
   "Player 2", …) sized to the current eligible headcount, so the shape of
   the draw is visible before anyone's actually seeded into it.
