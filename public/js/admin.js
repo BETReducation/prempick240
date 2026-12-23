@@ -312,6 +312,14 @@ async function saveGameweek() {
   // id scheme (Date.now, base36) instead.
   const id = EDIT_ID === '__new__' ? `gw_${Date.now().toString(36)}` : EDIT_ID;
 
+  // After a save the form stays on that week, so typing the next week over it
+  // would replace it (this is how a saved Gameweek 20 was lost to 21).
+  const loaded = GWS.gameweeks.find(g => g.id === id);
+  if (loaded && loaded.number !== number && !confirm(
+    `You are editing Gameweek ${loaded.number}. Saving will turn it into Gameweek ${number}, and Gameweek ${loaded.number} will be gone.\n\n` +
+    `To keep both, press Cancel, then "+ New gameweek".`
+  )) return;
+
   const clash = GWS.gameweeks.find(g => g.number === number && g.id !== id);
   if (clash && !confirm(
     `Gameweek ${number} already exists ("${clash.label}") — saving will overwrite it. Continue?`
