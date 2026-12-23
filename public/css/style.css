@@ -2732,3 +2732,11 @@ input.score-input:disabled { opacity: 0.5; }
 #gwTabsWrap #gwTabs::after { content: ''; flex: 0 0 40%; }
 #gwTabsWrap #gwTabs .tab-btn { flex-shrink: 0; white-space: nowrap; }
 #jackpotNote .lock-notice { margin-top: 10px; }
+
+/* Upcoming-match picker (Admin → Fixtures) */
+#pickFixturesBtn { margin-bottom: 1rem; }
+.fx-picker { margin-bottom: 1.25rem; }
+.fx-picker h4 { margin: 1rem 0 .35rem; font-size: 13px; }
+.fx-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; cursor: pointer; }
+.fx-pick small { margin-left: auto; color: var(--muted); }
+.fx-pick input:disabled ~ * { opacity: .45; }

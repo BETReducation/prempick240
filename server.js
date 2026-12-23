@@ -634,6 +634,39 @@ app.get('/api/lock-status', (req, res) => {
   res.json({ currentGameweekId: currentGameweek(gws)?.id || null, gameweeks: status });
 });
 
+// ── Admin: upcoming Premier League fixtures ────────────────────────────────────
+
+// The Fantasy Premier League API: official, no key, and it tracks TV reschedules.
+const FPL_API = 'https://fantasy.premierleague.com/api';
+// FPL's short names → the ones this league already uses.
+const FPL_NAMES = {
+  "Nott'm Forest": 'Nottingham Forest',
+  'Spurs': 'Tottenham', 'Coventry City': 'Coventry', 'Ipswich Town': 'Ipswich', 'Hull City': 'Hull'
+};
+
+app.get('/api/admin/upcoming-fixtures', requireAdmin, async (req, res) => {
+  try {
+    const get = async p => {
+      const r = await fetch(FPL_API + p, { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error(`fixture source returned ${r.status}`);
+      return r.json();
+    };
+    const [boot, list] = await Promise.all([get('/bootstrap-static/'), get('/fixtures/?future=1')]);
+    const names = Object.fromEntries(boot.teams.map(t => [t.id, FPL_NAMES[t.name] || t.name]));
+    const fixtures = list
+      .filter(f => f.kickoff_time && new Date(f.kickoff_time) > Date.now())
+      .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time))
+      .slice(0, 40)
+      .map(f => ({
+        matchweek: f.event, home: names[f.team_h], away: names[f.team_a],
+        kickoff: new Date(f.kickoff_time).toISOString()
+      }));
+    res.json({ fixtures });
+  } catch (e) {
+    res.status(502).json({ error: `Couldn't fetch fixtures: ${e.message}` });
+  }
+});
+
 // ── Admin: create / update / delete a gameweek ─────────────────────────────────
 
 app.post('/api/admin/gameweeks', requireAdmin, (req, res) => {

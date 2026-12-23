@@ -250,9 +250,87 @@ function renderFixtureEditor(gw) {
         </div>`).join('')}
     </div>`;
   updateDeadlineEcho();
+  el('fixturePicker').style.display = 'none';
 }
 el('fixtureRows')?.addEventListener('input', e => {
   if (e.target.classList.contains('fx-kickoff')) updateDeadlineEcho();
+  syncPicker();
+});
+
+// ── Upcoming-match picker ────────────────────────────────────────────────────
+// Ticking a match fills the next empty row; unticking clears it. Rows typed by
+// hand (Championship, Cup) are left alone.
+
+let UPCOMING = [];
+
+// Hand-typed weeks use short names too.
+const TEAM_ALIASES = { Spurs: 'Tottenham', Forest: 'Nottingham Forest', Palace: 'Crystal Palace', Villa: 'Aston Villa' };
+const matchKey = m => `${TEAM_ALIASES[m.home] || m.home}|${TEAM_ALIASES[m.away] || m.away}`;
+
+const formRows = () => [...el('fixtureRows').querySelectorAll('.admin-row.edit[data-i]')];
+const rowVal = (row, cls) => row.querySelector(cls).value.trim();
+const rowFor = f => formRows().find(r => rowVal(r, '.fx-home') === f.home && rowVal(r, '.fx-away') === f.away);
+
+async function openPicker() {
+  const box = el('fixturePicker');
+  if (box.style.display !== 'none') { box.style.display = 'none'; return; }
+  box.style.display = '';
+  box.textContent = 'Finding matches…';
+  try {
+    UPCOMING = (await adminFetch('/api/admin/upcoming-fixtures')).fixtures;
+  } catch (e) {
+    box.textContent = e.message;
+    return;
+  }
+
+  // Flag matches another week already has, so they aren't picked twice.
+  const used = {};
+  GWS.gameweeks.filter(g => g.id !== EDIT_ID)
+    .forEach(g => g.matches.forEach(m => { used[matchKey(m)] = g.number; }));
+
+  let week;
+  box.innerHTML = '<p class="section-note" id="pickCount"></p>' + (UPCOMING.map((f, i) => {
+    const head = f.matchweek !== week ? `<h4>${f.matchweek ? `Matchweek ${f.matchweek}` : 'Unscheduled'}</h4>` : '';
+    week = f.matchweek;
+    const gw = used[matchKey(f)];
+    return `${head}<label class="fx-pick">
+      <input type="checkbox" data-i="${i}" ${gw !== undefined ? 'disabled' : ''}>
+      <span>${esc(f.home)} v ${esc(f.away)}</span>
+      <small>${esc(fmtUk(f.kickoff).split(' / ')[0])}${gw !== undefined ? ` · in Gameweek ${gw}` : ''}</small>
+    </label>`;
+  }).join('') || '<p>No upcoming matches found.</p>');
+  syncPicker();
+}
+
+function syncPicker() {
+  const count = el('pickCount');
+  if (!count) return;
+  el('fixturePicker').querySelectorAll('input[data-i]').forEach(c => { c.checked = !!rowFor(UPCOMING[c.dataset.i]); });
+  const filled = formRows().filter(r => rowVal(r, '.fx-home') || rowVal(r, '.fx-away')).length;
+  count.textContent = `${filled} of ${formRows().length} rows filled.` +
+    (filled === formRows().length ? ' Untick or clear a row to swap, or press "+ New gameweek" for a blank week.' : '');
+}
+
+function setRow(row, f) {
+  // A blanked row drops its match id, so predictions never move to a different match.
+  row.dataset.mid = '';
+  row.querySelector('.fx-comp').value = 'PL';
+  row.querySelector('.fx-home').value = f ? f.home : '';
+  row.querySelector('.fx-away').value = f ? f.away : '';
+  row.querySelector('.fx-kickoff').value = f ? utcISOToUkLocal(f.kickoff) : '';
+}
+
+el('pickFixturesBtn')?.addEventListener('click', openPicker);
+el('fixturePicker')?.addEventListener('change', e => {
+  const f = UPCOMING[e.target.dataset.i];
+  if (!f) return;
+  const row = e.target.checked
+    ? formRows().find(r => !rowVal(r, '.fx-home') && !rowVal(r, '.fx-away'))
+    : rowFor(f);
+  if (row) setRow(row, e.target.checked ? f : null);
+  updateDeadlineEcho();
+  syncPicker();
+  el('saveGwBtn').textContent = 'Save Gameweek';
 });
 
 function loadGwForEdit(id) {
@@ -347,8 +425,9 @@ async function saveGameweek() {
   status.textContent = 'Saving…'; status.className = 'save-status';
   try {
     await adminFetch('/api/admin/gameweeks', { method: 'POST', body: JSON.stringify(payload) });
-    await refresh();
     EDIT_ID = id;
+    el('editGw').value = '';   // lets refresh() reselect the saved week
+    await refresh();
     status.textContent = `Saved — locks ${fmtUk(payload.lockTime)}.`;
     status.className = 'save-status ok';
     // Flip the button to a "saved" state so it's obvious the save landed.
